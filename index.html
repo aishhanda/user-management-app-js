@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Professional User Manager</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+* { box-sizing: border-box; margin:0; padding:0; font-family:Poppins; }
+
+body {
+  background: radial-gradient(circle, #111, #000);
+  color:white;
+  padding:40px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+}
+
+.form-container {
+  width:100%;
+  max-width:400px;
+  padding:25px;
+  border-radius:15px;
+  background:rgba(255,255,255,0.05);
+  backdrop-filter:blur(10px);
+  margin-bottom:40px;
+}
+
+input, textarea {
+  width:100%;
+  margin-top:8px;
+  margin-bottom:12px;
+  padding:10px;
+  border:none;
+  border-radius:8px;
+  background:rgba(255,255,255,0.1);
+  color:white;
+}
+
+button {
+  padding:8px;
+  border:none;
+  border-radius:8px;
+  cursor:pointer;
+}
+
+.submit-btn { background:linear-gradient(45deg,#666671,#93a3a6); color:white; 
+margin-top: 10px ;}
+
+
+.card-container {
+  display:flex;
+  flex-wrap:wrap;
+  gap:20px;
+  justify-content:center;
+}
+
+.card {
+  width:250px;
+  padding:20px;
+  background:rgba(255,255,255,0.05);
+  border-radius:15px;
+  text-align:center;
+}
+
+.card img {
+  width:80px;
+  height:80px;
+  border-radius:50%;
+}
+
+.actions {
+  display:flex;
+  gap:10px;
+  margin-top:10px;
+}
+
+.edit { background:rgb(109, 105, 98); }
+.delete { background:rgb(93, 79, 79); color:white; }
+
+
+.modal {
+  position:fixed;
+  top:0; left:0;
+  width:100%; height:100%;
+  background:rgba(0,0,0,0.7);
+  display:none;
+  justify-content:center;
+  align-items:center;
+}
+
+.modal-content {
+  background:#222;
+  padding:20px;
+  border-radius:10px;
+  width:300px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="form-container">
+  <form id="form">
+    <input id="name" placeholder="Name">
+    <input id="role" placeholder="Role">
+    <textarea id="bio" placeholder="Bio"></textarea>
+    <input id="url" placeholder="Image URL">
+    <button class="submit-btn" type="submit">Add User</button>
+  </form>
+</div>
+
+<div class="card-container"></div>
+
+<div class="modal" id="modal">
+  <div class="modal-content">
+    <input id="editName">
+    <input id="editRole">
+    <textarea id="editBio"></textarea>
+    <input id="editUrl">
+    <button id="saveEdit">Save</button>
+  </div>
+</div>
+
+<script>
+class UserManager {
+  constructor() {
+    this.users = JSON.parse(localStorage.getItem("users")) || [];
+    this.container = document.querySelector(".card-container");
+    this.modal = document.getElementById("modal");
+    this.currentEditId = null;
+
+    this.render();
+    this.events();
+  }
+
+  save() {
+    localStorage.setItem("users", JSON.stringify(this.users));
+  }
+
+  add(user) {
+    this.users.push(user);
+    this.save();
+    this.render();
+  }
+
+  delete(id) {
+    this.users = this.users.filter(u => u.id !== id);
+    this.save();
+    this.render();
+  }
+
+  openEdit(id) {
+    const user = this.users.find(u => u.id === id);
+    this.currentEditId = id;
+
+    editName.value = user.name;
+    editRole.value = user.role;
+    editBio.value = user.bio;
+    editUrl.value = user.image;
+
+    this.modal.style.display = "flex";
+  }
+
+  saveEdit() {
+    const user = this.users.find(u => u.id === this.currentEditId);
+
+    user.name = editName.value;
+    user.role = editRole.value;
+    user.bio = editBio.value;
+    user.image = editUrl.value;
+
+    this.save();
+    this.render();
+    this.modal.style.display = "none";
+  }
+
+  render() {
+    this.container.innerHTML = "";
+
+    this.users.forEach(user => {
+      const card = document.createElement("div");
+      card.className = "card";
+
+      card.innerHTML = `
+        <img src="${user.image}">
+        <h3>${user.name}</h3>
+        <p>${user.role}</p>
+        <p>${user.bio}</p>
+        <div class="actions">
+          <button class="edit" data-id="${user.id}">Edit</button>
+          <button class="delete" data-id="${user.id}">Delete</button>
+        </div>
+      `;
+
+      this.container.appendChild(card);
+    });
+  }
+
+  events() {
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+
+      const user = {
+        id: Date.now(),
+        name: name.value,
+        role: role.value,
+        bio: bio.value,
+        image: url.value
+      };
+
+      this.add(user);
+      form.reset();
+    });
+
+    this.container.addEventListener("click", (e) => {
+      const deleteBtn = e.target.closest(".delete");
+      const editBtn = e.target.closest(".edit");
+
+      if (deleteBtn) {
+        this.delete(Number(deleteBtn.dataset.id));
+      }
+
+      if (editBtn) {
+        this.openEdit(Number(editBtn.dataset.id));
+      }
+    });
+
+    saveEdit.addEventListener("click", () => {
+      this.saveEdit();
+    });
+
+
+    this.modal.addEventListener("click", (e) => {
+      if (e.target === this.modal) {
+        this.modal.style.display = "none";
+      }
+    });
+  }
+}
+
+const manager = new UserManager();
+</script>
+
+</body>
+</html>
